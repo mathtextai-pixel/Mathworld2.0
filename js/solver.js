@@ -5,9 +5,9 @@
 import { Q, parseQ, qText, qHTML } from './rational.js';
 import {
   applyMove, moveAllowed, isTrue, isSolved, parts, valueOf, attached, messiness,
-  sideHTML, moveShort, moveText, arithmeticText, chipValues, chainOps, chainMatch, OPS,
+  sideHTML, workingHTML, moveShort, moveText, arithmeticText, chipValues, chainOps, chainMatch, OPS,
 } from './equation.js';
-import { barHTML, barable, chainHTML } from './views.js';
+import { barHTML, barable, barSpan, chainHTML } from './views.js';
 
 const OP_NAMES = { add: 'Add', sub: 'Subtract', mul: 'Multiply', div: 'Divide' };
 
@@ -21,6 +21,7 @@ const OP_NAMES = { add: 'Add', sub: 'Subtract', mul: 'Multiply', div: 'Divide' }
  *   drive: which forms the student may act on: any of 'bar', 'strip', 'eq' (default: all),
  *   driveSeq: a different `drive` list for each move in turn,
  *   showBar / showStrip: false hides that picture altogether,
+ *   pace: 'slow' plays each move through the three forms one after another,
  *   reference: HTML of an earlier solution to show alongside,
  * }
  * onDone(result) fires once, when the equation is solved.
@@ -41,6 +42,8 @@ export function mountSolver(el, cfg, onDone) {
     tone: '',
     knownFrom: ops.length,
     pick: null,
+    fresh: null,
+    barCaption: null,
     done: false,
   };
 
@@ -58,11 +61,18 @@ export function mountSolver(el, cfg, onDone) {
     st.tone = tone;
   }
 
-  function lineHTML(entry, i) {
+  function workHTML(eq, move, cls = '') {
+    const w = workingHTML(eq, move);
+    return `<div class="eq-line work ${cls}"><span class="lhs">${w.left}</span><span class="eqs">=</span><span class="rhs">${w.right}</span></div>`;
+  }
+
+  function lineHTML(entry, i, fresh) {
     const eq = entry.eq;
     const bad = !isTrue(eq);
+    const isNew = fresh && i === st.hist.length - 1 ? 'new' : '';
     const tag = entry.move ? `<span class="move-tag">${moveShort(entry.move)}${entry.move.sides && entry.move.sides !== 'both' ? ` (${entry.move.sides} only)` : ''}</span>` : '<span class="move-tag start">start</span>';
-    return `<div class="eq-line ${bad ? 'bad' : ''} ${i === st.hist.length - 1 && !st.pending ? 'current' : ''}">
+    const work = entry.move ? workHTML(st.hist[i - 1].eq, entry.move, isNew) : '';
+    return `${work}<div class="eq-line ${bad ? 'bad' : ''} ${isNew} ${i === st.hist.length - 1 && !st.pending ? 'current' : ''}">
       <span class="lhs">${sideHTML(eq.left, eq)}</span><span class="eqs">${bad ? '≠' : '='}</span><span class="rhs">${sideHTML(eq.right, eq)}</span>${tag}</div>`;
   }
 
@@ -72,7 +82,7 @@ export function mountSolver(el, cfg, onDone) {
     const input = `<input class="answer" data-role="typed" inputmode="text" autocomplete="off" aria-label="Result on the ${csName} side" size="5">`;
     const l = csName === 'left' ? input : sideHTML(next.left, next);
     const r = csName === 'right' ? input : sideHTML(next.right, next);
-    return `<form class="eq-line pending" data-action="typed">
+    return `${workHTML(cur(), move)}<form class="eq-line pending" data-action="typed">
       <span class="lhs">${l}</span><span class="eqs">=</span><span class="rhs">${r}</span>
       <span class="move-tag">${moveShort(move)}</span>
       <button class="btn small" type="submit">Check</button></form>`;
@@ -131,22 +141,35 @@ export function mountSolver(el, cfg, onDone) {
     const live = (name, usable = true) => (d.length < 3 && d.includes(name) && usable ? 'live' : '');
     const tag = (name, usable = true) => (d.length === 3 || d.length === 0 ? '' : d.includes(name) && usable ? '<span class="tag work">work here</span>' : '<span class="tag">follows along</span>');
     const barLive = d.includes('bar');
+    // A move that has just happened is played through the three forms in turn,
+    // starting with the one the student acted on.
+    const fresh = st.fresh;
+    st.fresh = null;
+    const order = { bar: ['bar', 'eq', 'strip'], strip: ['strip', 'eq', 'bar'], eq: ['eq', 'bar', 'strip'] }[fresh?.source || 'eq'];
+    const gap = cfg.pace === 'slow' ? 1 : 0.2;
+    const delays = order.map((name, i) => `--d-${name}: ${(i * gap).toFixed(1)}s`).join('; ');
+    const span = Math.max(...st.hist.map((h) => barSpan(h.eq)));
     el.innerHTML = `
-      <div class="solver ${showBar || showStrip || cfg.reference ? '' : 'solo'}">
+      <div class="solver ${solo ? 'solo' : ''}" style="${delays}">
         <section class="panel eq-panel ${live('eq')}" aria-label="Equation">
           <h3>Equation ${tag('eq')}</h3>
-          <div class="eq-lines">${st.hist.map(lineHTML).join('')}${st.pending ? pendingHTML() : ''}</div>
+          <div class="eq-lines">${st.hist.map((h, i) => lineHTML(h, i, fresh)).join('')}${st.pending ? pendingHTML() : ''}</div>
           ${st.pending ? '' : meterHTML()}
           ${trayHTML()}
           <p class="moves">Moves used: ${st.applied}${cfg.par ? ` · Fewest possible: ${cfg.par}` : ''}</p>
         </section>
         <div class="side-col">
           ${cfg.reference ? `<section class="panel" aria-label="First route"><h3>Your first route</h3>${cfg.reference}</section>` : ''}
-          ${showBar ? `<section class="panel bar-panel ${live('bar', barable(eq))}" aria-label="Bar diagram"><h3>Bar diagram ${tag('bar', barable(eq))}</h3>${barHTML(eq, cfg.problem.unit, barLive)}</section>` : ''}
-          ${showStrip ? `<section class="panel chain-panel ${live('strip')}" aria-label="Build and undo"><h3>Build it, then undo it ${tag('strip')}</h3>${chainHTML(ops, eq0, st.knownFrom, { interactive: d.includes('strip') && isTrue(eq), pick: st.pick })}</section>` : ''}
+          ${showBar ? `<section class="panel bar-panel ${live('bar', barable(eq))}" aria-label="Bar diagram"><h3>Bar diagram ${tag('bar', barable(eq))}</h3>${barHTML(eq, cfg.problem.unit, { interactive: barLive, span, ghost: fresh?.ghost, caption: st.barCaption })}</section>` : ''}
+          ${showStrip ? `<section class="panel chain-panel ${live('strip')}" aria-label="Build and undo"><h3>Build it, then undo it ${tag('strip')}</h3>${chainHTML(ops, eq0, st.knownFrom, { interactive: d.includes('strip') && isTrue(eq), pick: st.pick, prevKnown: fresh?.prevKnown })}</section>` : ''}
         </div>
       </div>
       <div class="feedback ${st.tone}" role="status" aria-live="polite">${st.msg}</div>`;
+    // A newly found value slides back from the stage it was worked out from.
+    el.querySelectorAll('.strip-val.slide').forEach((b) => {
+      const from = b.nextElementSibling?.nextElementSibling;
+      if (from) b.style.setProperty('--dx', `${from.offsetLeft - b.offsetLeft}px`);
+    });
     const typed = el.querySelector('[data-role="typed"]');
     if (typed) typed.focus();
     else if (focus) el.querySelector(focus)?.focus();
@@ -160,12 +183,27 @@ export function mountSolver(el, cfg, onDone) {
       typedTotal: st.typedTotal,
       typedFirst: st.typedFirst,
       efficient: st.applied === (cfg.par || ops.length),
-      linesHTML: `<div class="eq-lines">${st.hist.map(lineHTML).join('')}</div>`,
+      linesHTML: `<div class="eq-lines">${st.hist.map((h, i) => lineHTML(h, i, null)).join('')}</div>`,
     });
   }
 
-  function commit(move, next) {
+  function commit(move, next, source = 'eq') {
     const before = cur();
+    const unit = cfg.problem.unit || '';
+    let ghost = null;
+    st.barCaption = null;
+    if (move.sides === 'both' && barable(before) && barable(next)) {
+      const { vs } = parts(before);
+      const k = Q.of(move.k);
+      if (move.op === 'sub' && vs.b.sign() > 0 && k.eq(vs.b)) {
+        ghost = { type: 'sub', amount: k.toNumber() };
+        st.barCaption = `The ${unit}${qText(k)} piece came off <strong>both</strong> bars. On the equation that is ${moveShort(move)} on both sides.`;
+      } else if (move.op === 'div' && vs.b.isZero() && k.eq(vs.a) && !k.isOne()) {
+        ghost = { type: 'div', parts: k.n };
+        st.barCaption = `<strong>Both</strong> bars were cut into ${qText(k)} equal parts, and one part of each was kept. On the equation that is ${moveShort(move)} on both sides.`;
+      }
+    }
+    st.fresh = { source, ghost, prevKnown: st.knownFrom };
     st.hist.push({ eq: next, move });
     st.applied += 1;
     st.sel = { op: null, k: null, sides: 'both' };
@@ -194,7 +232,7 @@ export function mountSolver(el, cfg, onDone) {
     else say(`Both sides changed the same way, so the equation is still true. But ${v} is no closer to being alone. Undo, or keep going.`, 'warn');
   }
 
-  function choose(move) {
+  function choose(move, source = 'eq') {
     if (st.done || st.pending) return;
     if (!isTrue(cur())) return say('Undo the last move first. The two sides no longer match.', 'bad');
     if (!moveAllowed(move)) {
@@ -213,10 +251,10 @@ export function mountSolver(el, cfg, onDone) {
     }
     const next = applyMove(cur(), move);
     if (cfg.typed && move.sides === 'both') {
-      st.pending = { move, next, tries: 0 };
+      st.pending = { move, next, tries: 0, source };
       say(`${moveText(move)}. What is the number side now?`);
     } else {
-      commit(move, next);
+      commit(move, next, source);
     }
   }
 
@@ -231,7 +269,7 @@ export function mountSolver(el, cfg, onDone) {
       st.typedTotal += 1;
       if (p.tries === 0) st.typedFirst += 1;
       st.pending = null;
-      commit(p.move, p.next);
+      commit(p.move, p.next, p.source);
       return;
     }
     p.tries += 1;
@@ -240,7 +278,7 @@ export function mountSolver(el, cfg, onDone) {
     else {
       st.typedTotal += 1;
       st.pending = null;
-      commit(p.move, p.next);
+      commit(p.move, p.next, p.source);
       say(`${sum} = ${qText(target)}. ${st.msg}`, st.tone);
     }
   }
@@ -253,12 +291,51 @@ export function mountSolver(el, cfg, onDone) {
     } else if (st.hist.length > 1) {
       st.hist.pop();
       st.undos += 1;
+      st.barCaption = null;
       if (cfg.oneSideFirst && st.triedOneSide) st.sel.sides = 'both';
       say('Undone. Choose another move.');
     }
   }
 
+  // Dragging the added piece off the bar. While it is held, the matching slice
+  // of the total lights up, because that amount has to come off too.
+  let drag = null;
+  let skipClick = false;
+  el.addEventListener('pointerdown', (e) => {
+    const g = e.target.closest('.bar-const.tap');
+    if (!g) return;
+    const svg = g.closest('svg');
+    drag = { g, svg, x: e.clientX, y: e.clientY, k: svg.viewBox.baseVal.width / svg.clientWidth, far: false };
+    svg.classList.add('holding');
+    try { g.setPointerCapture(e.pointerId); } catch { /* not all browsers allow capture on SVG groups */ }
+  });
+  el.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x;
+    const dy = e.clientY - drag.y;
+    drag.far = Math.hypot(dx, dy) > 28;
+    drag.g.setAttribute('transform', `translate(${dx * drag.k} ${dy * drag.k})`);
+    drag.svg.classList.toggle('cutting', drag.far);
+  });
+  const endDrag = () => {
+    if (!drag) return;
+    const d = drag;
+    drag = null;
+    d.svg.classList.remove('holding', 'cutting');
+    d.g.removeAttribute('transform');
+    if (d.far) {
+      skipClick = true;
+      setTimeout(() => { skipClick = false; }, 0);
+      const { vs } = parts(cur());
+      choose({ op: 'sub', k: vs.b, sides: 'both' }, 'bar');
+      render();
+    }
+  };
+  el.addEventListener('pointerup', endDrag);
+  el.addEventListener('pointercancel', endDrag);
+
   el.addEventListener('click', (e) => {
+    if (skipClick) return;
     const t = e.target.closest('[data-action]');
     if (!t || !el.contains(t) || t.tagName === 'FORM') return;
     const a = t.dataset.action;
@@ -269,12 +346,12 @@ export function mountSolver(el, cfg, onDone) {
     else if (a === 'apply') { if (st.sel.op && st.sel.k) choose({ ...st.sel }); focus = '[data-action="op"]'; }
     else if (a === 'undo' || a === 'cancel') { undo(); st.pick = null; focus = '[data-action="op"]'; }
     else if (a === 'strip-link') { st.pick = st.pick === +t.dataset.i ? null : +t.dataset.i; focus = '[data-action="strip-op"]'; }
-    else if (a === 'strip-op') { const [n, d] = t.dataset.k.split('/'); st.pick = null; choose({ op: t.dataset.op, k: new Q(+n, +d), sides: 'both' }); focus = '[data-action="strip-link"]'; }
-    else if (a === 'bar-const') { const { vs } = parts(cur()); choose({ op: 'sub', k: vs.b, sides: 'both' }); }
+    else if (a === 'strip-op') { const [n, d] = t.dataset.k.split('/'); st.pick = null; choose({ op: t.dataset.op, k: new Q(+n, +d), sides: 'both' }, 'strip'); focus = '[data-action="strip-link"]'; }
+    else if (a === 'bar-const') { const { vs } = parts(cur()); choose({ op: 'sub', k: vs.b, sides: 'both' }, 'bar'); }
     else if (a === 'bar-var') {
       const { vs } = parts(cur());
       if (!vs.b.isZero()) say(`Splitting now would also split the ${cfg.problem.unit || ''}${qText(vs.b)} piece into parts. That can work, but clear that piece away first and see how much simpler it is.`, 'warn');
-      else if (!vs.a.isOne()) choose({ op: 'div', k: vs.a, sides: 'both' });
+      else if (!vs.a.isOne()) choose({ op: 'div', k: vs.a, sides: 'both' }, 'bar');
     }
     render(focus);
   });

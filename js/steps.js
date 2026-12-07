@@ -33,6 +33,7 @@ export const stepTypes = {
         showBar: step.showBar,
         showStrip: step.showStrip,
         drive: step.drive,
+        pace: step.pace || (step.beat === 0 ? 'slow' : 'quick'),
         driveSeq: step.driveSeq,
         par: step.par === false ? null : chainOps(problem.eq).length,
         reference: step.referenceFrom ? ctx.shared[step.referenceFrom] : null,

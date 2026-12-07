@@ -50,7 +50,7 @@ export const lesson = {
     // build and undo rows) or 'eq' (the move buttons). The others follow along.
     {
       beat: 0, type: 'solve', gen: 'barStory', par: false, drive: ['bar'],
-      prompt: 'Start with the bar diagram. The top bar is the whole total. The bottom bar shows how that total was built. Tap a piece of the bottom bar to take it away or to split the bar into equal parts. Find <i>x</i>, and watch the equation and the build and undo rows follow you.',
+      prompt: 'Start with the bar diagram. The top bar is the whole total. The bottom bar shows how that total was built. Drag the money piece off the bottom bar (or tap it), and tap an <i>x</i> box to cut the bar into equal parts. Whatever you do to the bottom bar happens to the top bar too. Find <i>x</i>, then watch the same move play out on the equation and on the build and undo rows.',
     },
     {
       beat: 0, type: 'solve', gen: 'barStory', drive: ['strip'],

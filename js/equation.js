@@ -88,15 +88,20 @@ export function messiness(eq) {
 
 // ---------- Writing equations ----------
 
+// The multiplier and the added number are marked so that they can share a
+// colour with the matching bar pieces and build arrows.
+const coef = (t) => `<span class="t-coef">${t}</span>`;
+const konst = (t) => `<span class="t-const">${t}</span>`;
+
 function varTerm(a, v) {
   const sg = a.sign() < 0 ? '−' : '';
   const m = a.abs();
   const vh = `<i>${v}</i>`;
   if (m.isOne()) return sg + vh;
-  if (m.n === 1) return sg + frac(vh, m.d);
+  if (m.n === 1) return sg + frac(vh, coef(m.d));
   const t = qText(m);
-  if (t.includes('/')) return sg + frac(m.n, m.d) + vh;
-  return sg + t + vh;
+  if (t.includes('/')) return sg + coef(frac(m.n, m.d)) + vh;
+  return sg + coef(t) + vh;
 }
 
 function paren(q) {
@@ -107,14 +112,31 @@ export function sideHTML(s, eq) {
   if (s.a.isZero()) return qHTML(s.b);
   if (eq.group && !s.a.isZero()) {
     const g = eq.group;
-    const inner = `<i>${eq.v}</i> ${g.add.sign() < 0 ? '−' : '+'} ${qHTML(g.add.abs())}`;
-    return frac(inner, qHTML(g.div));
+    const inner = `<i>${eq.v}</i> ${g.add.sign() < 0 ? '−' : '+'} ${konst(qHTML(g.add.abs()))}`;
+    return frac(inner, coef(qHTML(g.div)));
   }
   if (s.b.isZero()) return varTerm(s.a, eq.v);
   if (eq.order === 'cv') {
-    return `${qHTML(s.b)} ${s.a.sign() < 0 ? '−' : '+'} ${varTerm(s.a.abs(), eq.v)}`;
+    return `${konst(qHTML(s.b))} ${s.a.sign() < 0 ? '−' : '+'} ${varTerm(s.a.abs(), eq.v)}`;
   }
-  return `${varTerm(s.a, eq.v)} ${s.b.sign() < 0 ? '−' : '+'} ${qHTML(s.b.abs())}`;
+  return `${varTerm(s.a, eq.v)} ${s.b.sign() < 0 ? '−' : '+'} ${konst(qHTML(s.b.abs()))}`;
+}
+
+/**
+ * The line a student would write to show a move before simplifying,
+ * e.g. 5x + 4 − 4 = 19 − 4. Returns the two sides separately.
+ */
+export function workingHTML(eq, move) {
+  const sides = move.sides || 'both';
+  const did = `<span class="did">${OPS[move.op].sym} ${paren(Q.of(move.k))}</span>`;
+  const one = (s, name) => {
+    const base = sideHTML(s, eq);
+    if (sides !== 'both' && sides !== name) return base;
+    const twoTerms = !s.a.isZero() && !s.b.isZero() && !eq.group;
+    const wrap = (move.op === 'mul' || move.op === 'div') && twoTerms ? `(${base})` : base;
+    return `${wrap} ${did}`;
+  };
+  return { left: one(eq.left, 'left'), right: one(eq.right, 'right') };
 }
 
 export function eqHTML(eq) {
