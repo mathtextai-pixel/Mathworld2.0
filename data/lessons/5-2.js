@@ -46,30 +46,31 @@ export const lesson = {
 
   steps: [
     // ---------- 1. Explore ----------
+    // `drive` says which form the student may act on: 'bar', 'strip' (the
+    // build and undo rows) or 'eq' (the move buttons). The others follow along.
     {
-      beat: 0, type: 'solve', gen: 'barStory', par: false,
-      prompt: 'The top bar is the whole total. The bottom bar shows how that total was built. Tap a piece of the bottom bar to take it away or to split the bar into equal parts. Find <i>x</i>, and watch what happens to the equation and to the build and undo rows.',
+      beat: 0, type: 'solve', gen: 'barStory', par: false, drive: ['bar'],
+      prompt: 'Start with the bar diagram. The top bar is the whole total. The bottom bar shows how that total was built. Tap a piece of the bottom bar to take it away or to split the bar into equal parts. Find <i>x</i>, and watch the equation and the build and undo rows follow you.',
     },
     {
-      beat: 0, type: 'solve', gen: 'barStory',
-      prompt: 'This time use the move buttons under the equation: pick an operation and a number, then Apply. Every move is done to both sides. Try any move you like, because nothing breaks. If a move doesn\'t help, Undo it.',
+      beat: 0, type: 'solve', gen: 'barStory', drive: ['strip'],
+      prompt: 'Now work on the build and undo rows. The top row shows how the total was built from <i>x</i>, one step at a time. Work backwards from the total: tap a backwards arrow and choose what undoes that step. Any choice plays out. If it doesn\'t help, Undo it.',
     },
     {
-      beat: 0, type: 'mcq',
-      prompt: 'In both problems, <i>x</i> was multiplied first and then a number was added. When you undid them, which came off first?',
-      options: [
-        { text: 'The number that was added, because it was the last thing done.', ok: true, why: 'The last thing done is the first thing undone, like taking off shoes before socks.' },
-        { text: 'The multiplication, because it was the first thing done.', why: 'Look at the build row again. Working backwards from the total, you reach the added number before you reach the multiplication.' },
-        { text: 'It makes no difference to how hard the numbers are.', why: 'Both orders are legal, but they are not equally easy. Dividing first also divides the added number, which often makes fractions.' },
-      ],
+      beat: 0, type: 'solve', gen: 'barStory', drive: ['eq'],
+      prompt: 'This time work on the equation itself: pick an operation and a number, then Apply. Every move is done to both sides. Try any move you like, because nothing breaks. If a move doesn\'t help, Undo it.',
     },
     {
-      beat: 0, type: 'solve', gen: 'oneSide', sideToggle: true, oneSideFirst: true,
+      beat: 0, type: 'solve', gen: 'barStory', typed: true, driveSeq: [['bar'], ['strip']],
+      prompt: 'Connect the three. Make your first move on the bar diagram and your second move on the build and undo rows. After each move, you write the new equation line yourself.',
+    },
+    {
+      beat: 0, type: 'solve', gen: 'oneSide', sideToggle: true, oneSideFirst: true, drive: ['eq'],
       prompt: (p) => `${p.who} wants the ${p.eq.left.b.n} gone, so ${p.who} subtracts ${p.eq.left.b.n} from the left side only. Do exactly what ${p.who} did and watch the bars and the hidden-value line. Then fix it and solve the equation.`,
     },
     {
       beat: 0, type: 'solve', gen: 'usedUp',
-      prompt: 'Here an amount is being used up, so the simple bar picture doesn\'t fit. Solve it with moves. The build row still shows what was done to <i>x</i>, step by step.',
+      prompt: 'Your choice now: use the build and undo rows, the equation, or both. Here an amount is being used up, so the simple bar picture doesn\'t fit, but the build row still shows what was done to <i>x</i>, step by step.',
     },
 
     // ---------- 2. Name it ----------
@@ -105,12 +106,8 @@ export const lesson = {
 
     // ---------- 3. Use it ----------
     {
-      beat: 2, type: 'solve', gen: 'intPlain', typed: true,
-      prompt: 'Solve it. From now on, you work out the result of each move: choose the move, then type the new number.',
-    },
-    {
       beat: 2, type: 'solve', gen: 'intNegative', typed: true,
-      prompt: 'This one has negative numbers. The moves work the same way.',
+      prompt: 'From now on you can work on any of the three forms, and you work out the result of each move: make the move, then type the new number. This one has negative numbers. The moves work the same way.',
     },
     {
       beat: 2, type: 'solve', gen: 'divForm', typed: true,
@@ -157,12 +154,12 @@ export const lesson = {
       prompt: 'What went wrong in that line?',
     },
     {
-      beat: 3, type: 'solve', gen: 'mistake', key: 'mistake', typed: true,
-      prompt: 'Now solve the same equation correctly.',
+      beat: 3, type: 'solve', gen: 'mistake', key: 'mistake', typed: true, drive: ['eq'], showBar: false, showStrip: false,
+      prompt: 'Now solve the same equation correctly. In the Boss you have only the equation, the way you would on paper.',
     },
     {
-      beat: 3, type: 'solve', gen: 'transfer', typed: true, mastery: true,
-      prompt: 'Last one, and it looks different from the others. Read the build row to see what was done to <i>x</i>, then undo it. To pass, solve it in the fewest moves with every result right the first time.',
+      beat: 3, type: 'solve', gen: 'transfer', typed: true, mastery: true, drive: ['eq'], showBar: false, showStrip: false,
+      prompt: 'Last one, and it looks different from the others. Picture the build row in your head: what was done to <i>x</i>, and in what order? Then undo it. To pass, solve it in the fewest moves with every result right the first time.',
     },
   ],
 

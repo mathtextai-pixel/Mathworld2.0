@@ -31,6 +31,9 @@ export const stepTypes = {
         oneSideFirst: !!step.oneSideFirst,
         firstMove,
         showBar: step.showBar,
+        showStrip: step.showStrip,
+        drive: step.drive,
+        driveSeq: step.driveSeq,
         par: step.par === false ? null : chainOps(problem.eq).length,
         reference: step.referenceFrom ? ctx.shared[step.referenceFrom] : null,
       }, (res) => {

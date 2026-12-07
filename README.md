@@ -15,6 +15,9 @@ Every level has the same four sections.
 4. **Boss** – find someone's mistake, then solve a problem in an unfamiliar form.
 
 In 5-2 one equation is shown three ways at once: the equation, a bar diagram, and a build / undo strip.
+In Explore each form takes a turn as the one students act on (the bar, then the build / undo rows, then the
+equation), then they connect them and choose freely. In the Boss only the equation is shown. A step's `drive`
+setting in the data file controls which forms are live.
 Students choose their own moves. Unhelpful moves and one-side-only moves are allowed and play out, so
 students see why the properties of equality matter.
 

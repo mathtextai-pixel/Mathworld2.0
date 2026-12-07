@@ -200,6 +200,11 @@ a.level:hover { border-color: var(--accent); }
   border-radius: var(--radius);
   padding: 0.8rem 1rem;
 }
+.panel.live { border-color: var(--accent); box-shadow: 0 0 0 3px var(--var); }
+.tag { float: right; font-size: 0.72rem; letter-spacing: 0.03em; text-transform: none; font-weight: 600; color: var(--muted); background: #eef0f3; border-radius: 999px; padding: 0.05rem 0.6rem; }
+.tag.work { background: var(--accent); color: #fff; }
+.solver.solo { grid-template-columns: minmax(0, 40rem); }
+.solver.solo .side-col { display: none; }
 .panel h3 { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); margin-bottom: 0.5rem; }
 
 .eq-lines { display: grid; gap: 0.25rem; font-size: 1.35rem; }
@@ -255,8 +260,8 @@ svg.bar text.var { font-family: Georgia, serif; font-style: italic; font-size: 2
 .bar-total { fill: var(--total); stroke: var(--total-line); stroke-width: 2; }
 .bar-var rect { fill: var(--var); stroke: var(--var-line); stroke-width: 2; }
 .bar-const rect { fill: var(--const); stroke: var(--const-line); stroke-width: 2; stroke-dasharray: 6 3; }
-.bar-var, .bar-const { cursor: pointer; }
-.bar-var:hover rect, .bar-const:hover rect, .bar-var:focus-visible rect, .bar-const:focus-visible rect { stroke-width: 4; }
+.bar-var.tap, .bar-const.tap { cursor: pointer; }
+.bar-var.tap:hover rect, .bar-const.tap:hover rect, .bar-var.tap:focus-visible rect, .bar-const.tap:focus-visible rect { stroke-width: 4; }
 
 /* ---------- Build / undo strip ---------- */
 
@@ -271,6 +276,9 @@ svg.bar text.var { font-family: Georgia, serif; font-style: italic; font-size: 2
 .strip-arrow.do { color: var(--total-line); }
 .strip-arrow.undo { color: var(--line); }
 .strip-arrow.undo.on { color: var(--const-line); }
+.strip-arrow.ask { font: inherit; font-size: 0.82rem; font-weight: 700; color: var(--accent); background: var(--card); border: 2px solid var(--accent); border-radius: 10px; padding: 0.2rem 0.5rem; cursor: pointer; }
+.strip-arrow.ask[aria-pressed="true"] { background: var(--var); }
+.strip-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin-top: 0.6rem; padding: 0.5rem 0.6rem; background: #f3f4f6; border-radius: 10px; font-size: 0.95rem; }
 .strip-say { margin: 0.6rem 0 0; font-weight: 600; }
 
 /* ---------- Other step types ---------- */

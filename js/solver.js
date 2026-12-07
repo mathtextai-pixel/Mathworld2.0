@@ -18,6 +18,9 @@ const OP_NAMES = { add: 'Add', sub: 'Subtract', mul: 'Multiply', div: 'Divide' }
  *   sideToggle: offer "one side only" moves,
  *   oneSideFirst: require a one-side move before anything else (the experiment),
  *   firstMove: { op, k } the first move must be this one,
+ *   drive: which forms the student may act on: any of 'bar', 'strip', 'eq' (default: all),
+ *   driveSeq: a different `drive` list for each move in turn,
+ *   showBar / showStrip: false hides that picture altogether,
  *   reference: HTML of an earlier solution to show alongside,
  * }
  * onDone(result) fires once, when the equation is solved.
@@ -37,12 +40,18 @@ export function mountSolver(el, cfg, onDone) {
     msg: cfg.hint || '',
     tone: '',
     knownFrom: ops.length,
+    pick: null,
     done: false,
   };
 
   const cur = () => st.hist[st.hist.length - 1].eq;
   // Used by the automated play-through test only.
-  if (new URLSearchParams(location.search).has('debug')) window.__solver = { st, cfg };
+  /** Which forms the student may act on right now. */
+  function drive() {
+    if (cfg.driveSeq) return cfg.driveSeq[Math.min(st.hist.length - 1, cfg.driveSeq.length - 1)];
+    return cfg.drive || ['bar', 'strip', 'eq'];
+  }
+  if (new URLSearchParams(location.search).has('debug')) window.__solver = { st, cfg, drive };
 
   function say(msg, tone = '') {
     st.msg = msg;
@@ -87,6 +96,12 @@ export function mountSolver(el, cfg, onDone) {
     if (!isTrue(eq)) {
       return `<div class="tray"><button class="btn" data-action="undo">Undo that move</button></div>`;
     }
+    if (!drive().includes('eq')) {
+      const names = { bar: 'the bar diagram', strip: 'the build and undo rows' };
+      const where = drive().filter((d) => d !== 'bar' || barable(eq)).map((d) => names[d]).join(' or ');
+      return `<div class="tray"><div class="tray-row"><span class="preview">For this move, work on ${where}. The equation follows along.</span>
+        ${st.hist.length > 1 ? '<button class="btn ghost" data-action="undo">Undo</button>' : ''}</div></div>`;
+    }
     const chips = chipValues(eq);
     const opBtns = Object.keys(OPS).map((op) =>
       `<button class="chip op" data-action="op" data-op="${op}" aria-pressed="${st.sel.op === op}" title="${OP_NAMES[op]}"><span aria-hidden="true">${OPS[op].sym}</span><span class="sr">${OP_NAMES[op]}</span></button>`).join('');
@@ -110,10 +125,16 @@ export function mountSolver(el, cfg, onDone) {
   function render(focus) {
     const eq = cur();
     const showBar = cfg.showBar !== false;
+    const showStrip = cfg.showStrip !== false;
+    const solo = !(showBar || showStrip || cfg.reference);
+    const d = st.done || st.pending || solo ? [] : drive();
+    const live = (name, usable = true) => (d.length < 3 && d.includes(name) && usable ? 'live' : '');
+    const tag = (name, usable = true) => (d.length === 3 || d.length === 0 ? '' : d.includes(name) && usable ? '<span class="tag work">work here</span>' : '<span class="tag">follows along</span>');
+    const barLive = d.includes('bar');
     el.innerHTML = `
-      <div class="solver">
-        <section class="panel eq-panel" aria-label="Equation">
-          <h3>Equation</h3>
+      <div class="solver ${showBar || showStrip || cfg.reference ? '' : 'solo'}">
+        <section class="panel eq-panel ${live('eq')}" aria-label="Equation">
+          <h3>Equation ${tag('eq')}</h3>
           <div class="eq-lines">${st.hist.map(lineHTML).join('')}${st.pending ? pendingHTML() : ''}</div>
           ${st.pending ? '' : meterHTML()}
           ${trayHTML()}
@@ -121,8 +142,8 @@ export function mountSolver(el, cfg, onDone) {
         </section>
         <div class="side-col">
           ${cfg.reference ? `<section class="panel" aria-label="First route"><h3>Your first route</h3>${cfg.reference}</section>` : ''}
-          ${showBar ? `<section class="panel bar-panel" aria-label="Bar diagram"><h3>Bar diagram</h3>${barHTML(eq, cfg.problem.unit)}</section>` : ''}
-          <section class="panel chain-panel" aria-label="Build and undo"><h3>Build it, then undo it</h3>${chainHTML(ops, eq0, st.knownFrom)}</section>
+          ${showBar ? `<section class="panel bar-panel ${live('bar', barable(eq))}" aria-label="Bar diagram"><h3>Bar diagram ${tag('bar', barable(eq))}</h3>${barHTML(eq, cfg.problem.unit, barLive)}</section>` : ''}
+          ${showStrip ? `<section class="panel chain-panel ${live('strip')}" aria-label="Build and undo"><h3>Build it, then undo it ${tag('strip')}</h3>${chainHTML(ops, eq0, st.knownFrom, { interactive: d.includes('strip') && isTrue(eq), pick: st.pick })}</section>` : ''}
         </div>
       </div>
       <div class="feedback ${st.tone}" role="status" aria-live="polite">${st.msg}</div>`;
@@ -246,7 +267,9 @@ export function mountSolver(el, cfg, onDone) {
     else if (a === 'num') { const [n, d] = t.dataset.k.split('/'); st.sel.k = new Q(+n, +d); st.otherText = ''; focus = `[data-k="${t.dataset.k}"]`; }
     else if (a === 'sides') { st.sel.sides = t.dataset.s; focus = `[data-s="${t.dataset.s}"]`; }
     else if (a === 'apply') { if (st.sel.op && st.sel.k) choose({ ...st.sel }); focus = '[data-action="op"]'; }
-    else if (a === 'undo' || a === 'cancel') { undo(); focus = '[data-action="op"]'; }
+    else if (a === 'undo' || a === 'cancel') { undo(); st.pick = null; focus = '[data-action="op"]'; }
+    else if (a === 'strip-link') { st.pick = st.pick === +t.dataset.i ? null : +t.dataset.i; focus = '[data-action="strip-op"]'; }
+    else if (a === 'strip-op') { const [n, d] = t.dataset.k.split('/'); st.pick = null; choose({ op: t.dataset.op, k: new Q(+n, +d), sides: 'both' }); focus = '[data-action="strip-link"]'; }
     else if (a === 'bar-const') { const { vs } = parts(cur()); choose({ op: 'sub', k: vs.b, sides: 'both' }); }
     else if (a === 'bar-var') {
       const { vs } = parts(cur());

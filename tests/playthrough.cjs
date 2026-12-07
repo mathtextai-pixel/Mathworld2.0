@@ -41,9 +41,11 @@ const shots = process.argv[2];
       await shot(`solve${solveCount}-start`);
       if (solveCount === 1) { // bar taps
         await page.locator('.bar-var').first().click(); await shot('bar-var-too-early');
-        await page.locator('.bar-const').click(); await shot('bar-after-const');
-        await page.locator('.bar-var').first().click();
-      } else if (solveCount === 2) { // an unhelpful move first, then undo
+      } else if (solveCount === 2) { // strip: a choice that doesn't help, then undo
+        await page.locator('[data-action="strip-link"]').last().click(); await shot('strip-pick');
+        await page.click('[data-action="strip-op"][data-op="add"]'); await shot('strip-unhelpful');
+        await page.click('[data-action="undo"]');
+      } else if (solveCount === 3) { // an unhelpful move first, then undo
         const p = await plan();
         await page.click('[data-op="add"]'); await page.click(`[data-k="${p.k}"]`); await page.click('[data-action="apply"]');
         await shot('unhelpful-move');
@@ -57,6 +59,13 @@ const shots = process.argv[2];
           if (!shotPending) { await shot('typed-pending'); shotPending = true; }
           const [a, d] = p.typed.split('/'); await page.fill('[data-role="typed"]', d === '1' ? a : `${a}/${d}`);
           await page.click('form.pending button'); continue;
+        }
+        const drive = await page.evaluate(() => window.__solver.drive());
+        if (!drive.includes('eq')) {
+          if (drive.includes('bar')) await page.locator(p.op === 'sub' ? '.bar-const' : '.bar-var').first().click();
+          else { await page.locator('[data-action="strip-link"]').last().click(); await page.click(`[data-action="strip-op"][data-op="${p.op}"]`); }
+          await shot(`driven-by-${drive[0]}`);
+          continue;
         }
         if (p.sides) await page.click(`[data-s="${p.sides}"]`);
         await page.click(`[data-op="${p.op}"]`);
