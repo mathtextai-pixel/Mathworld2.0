@@ -14,7 +14,7 @@ Every level has the same four sections.
 3. **Use it** – varied problems, including working backwards.
 4. **Boss** – find someone's mistake, then solve a problem in an unfamiliar form.
 
-In 5-2 one equation is shown three ways at once: the equation, a bar diagram, and a do / undo chain.
+In 5-2 one equation is shown three ways at once: the equation, a bar diagram, and a build / undo strip.
 Students choose their own moves. Unhelpful moves and one-side-only moves are allowed and play out, so
 students see why the properties of equality matter.
 
@@ -39,9 +39,9 @@ Repository **Settings → Pages → Build and deployment → Deploy from a branc
 | `levels/5-2.html` | One small page per level. |
 | `data/topic5.js` | List of lessons shown on the home page. |
 | `data/lessons/5-2.js` | The level's content: stories, instructions, questions, discussion prompt. Edit wording here. |
-| `js/rational.js`, `js/equation.js` | Exact arithmetic and the equation model (moves, truth check, chain). |
+| `js/rational.js`, `js/equation.js` | Exact arithmetic and the equation model (moves, truth check, build / undo stages). |
 | `js/generator.js` | Random problem generators with calculator-free numbers. |
-| `js/solver.js`, `js/views.js` | The solving workspace, bar diagram and chain. |
+| `js/solver.js`, `js/views.js` | The solving workspace, bar diagram and build / undo strip. |
 | `js/steps.js`, `js/runner.js`, `js/store.js` | Screen types, level flow, saved progress. |
 | `tests/` | `npm test` checks the engine and every generator. `playthrough.cjs` plays the level in a browser. |
 

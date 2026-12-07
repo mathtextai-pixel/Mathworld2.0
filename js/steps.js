@@ -118,7 +118,7 @@ export const stepTypes = {
       form.querySelectorAll('input,button').forEach((x) => { x.disabled = true; });
       fb.className = 'feedback good';
       fb.innerHTML = `It works: ${eqHTML(eq)} is true when <i>x</i> = ${qHTML(X)}. Someone solving it would use ${inverseLabel(ops[1])}, then ${inverseLabel(ops[0])}.`;
-      el.querySelector('.after').innerHTML = `<section class="panel chain-panel"><h3>Your equation's chain</h3>${chainHTML(ops, X, 'x', 0)}</section>`;
+      el.querySelector('.after').innerHTML = `<section class="panel chain-panel"><h3>How your equation is built and undone</h3>${chainHTML(ops, eq, 0)}</section>`;
       ctx.done();
       return null;
     });

@@ -48,7 +48,7 @@ export const lesson = {
     // ---------- 1. Explore ----------
     {
       beat: 0, type: 'solve', gen: 'barStory', par: false,
-      prompt: 'The top bar is the whole total. The bottom bar shows how that total was built. Tap a piece of the bottom bar to take it away or to split the bar into equal parts. Find <i>x</i>, and watch what happens to the equation and the chain.',
+      prompt: 'The top bar is the whole total. The bottom bar shows how that total was built. Tap a piece of the bottom bar to take it away or to split the bar into equal parts. Find <i>x</i>, and watch what happens to the equation and to the build and undo rows.',
     },
     {
       beat: 0, type: 'solve', gen: 'barStory',
@@ -59,7 +59,7 @@ export const lesson = {
       prompt: 'In both problems, <i>x</i> was multiplied first and then a number was added. When you undid them, which came off first?',
       options: [
         { text: 'The number that was added, because it was the last thing done.', ok: true, why: 'The last thing done is the first thing undone, like taking off shoes before socks.' },
-        { text: 'The multiplication, because it was the first thing done.', why: 'Look at the chain again. Working backwards from the total, you reach the added number before you reach the multiplication.' },
+        { text: 'The multiplication, because it was the first thing done.', why: 'Look at the build row again. Working backwards from the total, you reach the added number before you reach the multiplication.' },
         { text: 'It makes no difference to how hard the numbers are.', why: 'Both orders are legal, but they are not equally easy. Dividing first also divides the added number, which often makes fractions.' },
       ],
     },
@@ -69,7 +69,7 @@ export const lesson = {
     },
     {
       beat: 0, type: 'solve', gen: 'usedUp',
-      prompt: 'Here an amount is being used up, so the simple bar picture doesn\'t fit. Solve it with moves. Watch the chain: it still shows what was done to <i>x</i>.',
+      prompt: 'Here an amount is being used up, so the simple bar picture doesn\'t fit. Solve it with moves. The build row still shows what was done to <i>x</i>, step by step.',
     },
 
     // ---------- 2. Name it ----------
@@ -114,7 +114,7 @@ export const lesson = {
     },
     {
       beat: 2, type: 'solve', gen: 'divForm', typed: true,
-      prompt: 'Here <i>x</i> was divided. Look at the chain to see what was done to <i>x</i>, and in what order.',
+      prompt: 'Here <i>x</i> was divided. Read the build row to see what was done to <i>x</i>, and in what order.',
     },
     {
       beat: 2, type: 'solve', gen: 'twoRoutes', key: 'routes', fresh: true, typed: true, storeAs: 'routeA',
@@ -162,7 +162,7 @@ export const lesson = {
     },
     {
       beat: 3, type: 'solve', gen: 'transfer', typed: true, mastery: true,
-      prompt: 'Last one, and it looks different from the others. Use the chain to see what was done to <i>x</i>, then undo it. To pass, solve it in the fewest moves with every result right the first time.',
+      prompt: 'Last one, and it looks different from the others. Read the build row to see what was done to <i>x</i>, then undo it. To pass, solve it in the fewest moves with every result right the first time.',
     },
   ],
 

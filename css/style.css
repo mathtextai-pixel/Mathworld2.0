@@ -258,23 +258,20 @@ svg.bar text.var { font-family: Georgia, serif; font-style: italic; font-size: 2
 .bar-var, .bar-const { cursor: pointer; }
 .bar-var:hover rect, .bar-const:hover rect, .bar-var:focus-visible rect, .bar-const:focus-visible rect { stroke-width: 4; }
 
-/* ---------- Chain ---------- */
+/* ---------- Build / undo strip ---------- */
 
-.chain { display: flex; align-items: center; flex-wrap: wrap; gap: 0.3rem; font-size: 1.1rem; }
-.chain-box {
-  min-width: 3.6rem;
-  padding: 0.5rem 0.6rem;
-  text-align: center;
-  font-weight: 700;
-  border: 2px dashed var(--line);
-  border-radius: 10px;
-  color: var(--muted);
-}
-.chain-box.known { border-style: solid; border-color: var(--accent); background: var(--var); color: var(--ink); }
-.chain-link { display: grid; text-align: center; font-size: 0.92rem; font-weight: 600; gap: 0.15rem; min-width: 4.6rem; }
-.chain-link .do { color: var(--total-line); }
-.chain-link .undo { color: var(--muted); }
-.chain-link .undo.on { color: var(--const-line); }
+.strip { display: grid; justify-content: start; align-items: center; gap: 0.35rem 0.3rem; overflow-x: auto; padding-bottom: 0.2rem; }
+.strip-label { font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); padding-right: 0.4rem; }
+.strip-expr, .strip-val { min-width: 4.2rem; padding: 0.4rem 0.6rem; text-align: center; font-weight: 700; font-size: 1.1rem; border-radius: 10px; white-space: nowrap; }
+.strip-expr { background: var(--total); border: 2px solid var(--total-line); }
+.strip-val { border: 2px dashed var(--line); color: var(--muted); }
+.strip-val.known { border-style: solid; border-color: var(--accent); background: var(--var); color: var(--ink); }
+.strip-arrow { display: grid; justify-items: center; font-size: 0.9rem; font-weight: 700; line-height: 1.1; min-width: 3.4rem; white-space: nowrap; }
+.strip-arrow b { font-size: 1.2rem; font-weight: 400; }
+.strip-arrow.do { color: var(--total-line); }
+.strip-arrow.undo { color: var(--line); }
+.strip-arrow.undo.on { color: var(--const-line); }
+.strip-say { margin: 0.6rem 0 0; font-weight: 600; }
 
 /* ---------- Other step types ---------- */
 
@@ -319,5 +316,5 @@ svg.bar text.var { font-family: Georgia, serif; font-style: italic; font-size: 2
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .chain-box.known, .eq-line.current { transition: background-color 0.25s; }
+  .strip-val.known, .eq-line.current { transition: background-color 0.25s; }
 }

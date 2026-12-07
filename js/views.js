@@ -1,9 +1,9 @@
 // The two pictures that sit beside the equation: the bar diagram and the
-// do / undo chain. Both are drawn from the current equation, so they always
+// build / undo strip. Both are drawn from the current equation, so they always
 // agree with it.
 
 import { qText, qHTML } from './rational.js';
-import { parts, valueOf, isTrue, isSolved, chainValues, opLabel, inverseLabel } from './equation.js';
+import { parts, valueOf, isTrue, isSolved, chainValues, chainForms, sideHTML, opLabel, inverseLabel } from './equation.js';
 
 const W = 520;
 
@@ -61,23 +61,32 @@ export function barHTML(eq, unit = '') {
 }
 
 /**
- * ops: the chain for the starting equation. knownFrom: index of the first box
- * whose value the student has worked out (boxes after it are known too).
+ * The build / undo strip. Each column is one stage of building the variable
+ * side: the top row shows the expression at that stage, the bottom row shows
+ * what that expression is worth. Top arrows read left to right (what was done
+ * to the variable); bottom arrows read right to left (how it was undone).
+ * knownFrom: index of the first stage whose value the student has found.
  */
-export function chainHTML(ops, x, v, knownFrom) {
-  const vals = chainValues(ops, x);
-  let out = '<div class="chain">';
-  vals.forEach((val, i) => {
+export function chainHTML(ops, eq0, knownFrom) {
+  const forms = chainForms(ops);
+  const vals = chainValues(ops, eq0.x);
+  const n = ops.length;
+  const expr = (i) => sideHTML(forms[i], { v: eq0.v, order: eq0.order, group: i === n ? eq0.group : null });
+  let top = '<span class="strip-label">Build</span>';
+  let bottom = '<span class="strip-label">Undo</span>';
+  forms.forEach((f, i) => {
     const known = i >= knownFrom;
-    const name = i === 0 ? `<i>${v}</i>` : '';
-    out += `<div class="chain-box ${known ? 'known' : ''}">${name}${name && known ? ' = ' : ''}${known ? qHTML(val) : name ? '' : '?'}</div>`;
-    if (i < ops.length) {
-      const undone = i >= knownFrom;
-      out += `<div class="chain-link"><span class="do">${opLabel(ops[i])} →</span>` +
-        `<span class="undo ${undone ? 'on' : ''}">${undone ? `← ${inverseLabel(ops[i])}` : '← ?'}</span></div>`;
+    top += `<span class="strip-expr">${expr(i)}</span>`;
+    bottom += `<span class="strip-val ${known ? 'known' : ''}">${known ? qHTML(vals[i]) : '?'}</span>`;
+    if (i < n) {
+      top += `<span class="strip-arrow do">${opLabel(ops[i])}<b aria-hidden="true">→</b></span>`;
+      bottom += `<span class="strip-arrow undo ${known ? 'on' : ''}">${known ? inverseLabel(ops[i]) : ''}<b aria-hidden="true">←</b></span>`;
     }
   });
-  out += '</div>';
-  out += `<p class="note">Top arrows: what was done to <i>${v}</i>. Bottom arrows: how you undo it.</p>`;
-  return out;
+  let say;
+  if (knownFrom === 0) say = `${expr(0)} is ${qHTML(vals[0])}. Every stage is filled in.`;
+  else say = `${expr(knownFrom)} is ${qHTML(vals[knownFrom])}. Work backwards: what is ${expr(knownFrom - 1)}?`;
+  return `<div class="strip" style="grid-template-columns: auto repeat(${n}, auto auto) auto">${top}${bottom}</div>
+    <p class="strip-say">${say}</p>
+    <p class="note">Top row, left to right: what was done to <i>${eq0.v}</i>. Bottom row, right to left: what each stage is worth.</p>`;
 }

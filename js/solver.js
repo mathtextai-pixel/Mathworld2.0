@@ -1,5 +1,5 @@
 // The solving workspace: one equation shown three ways (equation lines, bar
-// diagram, do / undo chain). The student chooses moves; every move plays out,
+// diagram, build / undo strip). The student chooses moves; every move plays out,
 // helpful or not, and all three views follow it.
 
 import { Q, parseQ, qText, qHTML } from './rational.js';
@@ -122,7 +122,7 @@ export function mountSolver(el, cfg, onDone) {
         <div class="side-col">
           ${cfg.reference ? `<section class="panel" aria-label="First route"><h3>Your first route</h3>${cfg.reference}</section>` : ''}
           ${showBar ? `<section class="panel bar-panel" aria-label="Bar diagram"><h3>Bar diagram</h3>${barHTML(eq, cfg.problem.unit)}</section>` : ''}
-          <section class="panel chain-panel" aria-label="Do and undo chain"><h3>Do / undo chain</h3>${chainHTML(ops, eq0.x, eq0.v, st.knownFrom)}</section>
+          <section class="panel chain-panel" aria-label="Build and undo"><h3>Build it, then undo it</h3>${chainHTML(ops, eq0, st.knownFrom)}</section>
         </div>
       </div>
       <div class="feedback ${st.tone}" role="status" aria-live="polite">${st.msg}</div>`;
